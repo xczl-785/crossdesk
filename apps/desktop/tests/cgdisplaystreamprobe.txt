@@ -26,22 +26,54 @@ delivery and the asynchronous stopped callback. It does not establish content
 correctness, encoding quality, 4K60 performance, stability, or WindowServer
 crash prevention. No pixel data was read or stored by this probe.
 
-Possible integration boundary (not implemented yet)
--------------------------------------------------
-Keep ScreenCapturerSck as the default. An explicitly selected experimental
-backend can implement the existing ScreenCapturer contract and pass retained
-CVPixelBuffer-wrapped IOSurfaces to MiniRTC, rather than replacing the transport
-or encoder. Surface lifetime must include IOSurface use-count protection while
-an asynchronous consumer is reading, not just CF object retention. Stop must
-wait for the stopped callback before releasing the stream.
+Experimental backend integration
+--------------------------------
+The Mac factory now selects ScreenCapturerCgDisplayStream only when the process
+starts with CROSSDESK_MACOS_CAPTURE_BACKEND=cgdisplaystream. Unset, empty,
+screencapturekit, and unknown values keep ScreenCapturerSck as the default.
+The choice is frozen on first use and shared with the privacy backend.
 
-Before a usable application build, validate display switching, frame-rate
-changes, frame ownership and backpressure, topology changes, and stop/restart.
-The old display API has no ScreenCaptureKit window-exclusion filter: privacy
-cover capture requires an explicit compatible design or rejecting that mode;
-never silently weaken the user's privacy-screen request. System audio uses a
-separate ScreenCaptureKit stream, so changing video alone does not remove every
-ScreenCaptureKit interaction or necessarily remove the sharing indicator.
+After building this branch, launch the newly built executable with:
+  CROSSDESK_MACOS_CAPTURE_BACKEND=cgdisplaystream <research-build-executable>
+
+The variable does not retrofit the already installed official application.
+Quit that research process and launch it without the variable to return to SCK.
+No global launchctl environment or user configuration is changed by this work.
+
+The experimental backend uses the existing ScreenCapturer contract, native
+CVPixelBuffer frames, MiniRTC encoder/transport, display IDs, and 4K pixel budget.
+It dynamically resolves legacy API functions and keys, supports stop/restart,
+frame-rate changes, same-session monitor selection, pause/resume, and retries
+capture after the selected display returns or its physical pixel size changes.
+New displays are admitted by the existing idle-display refresh contract.
+
+Privacy screen and local input blocking are explicitly reported unsupported
+in this experimental mode: CGDisplayStream cannot use the existing SCK window
+exclusion filter. Normal SCK privacy behavior remains unchanged. System audio
+still uses its separate SCK stream; this is not an audio-backend replacement.
+
+Focused checks (initialize the pinned MiniRTC submodule first):
+  bash apps/desktop/scripts/macos/testmacoscapturebackend.sh
+  bash apps/desktop/scripts/macos/testcgdisplayframe.sh
+  SPDLOG_INCLUDE_DIR=<real-spdlog-include> bash apps/desktop/scripts/macos/testcgdisplaystream.sh --hevc
+
+These checks use real Apple frameworks and count frames/encoded bytes without
+writing screenshots or video. They do not test the full GUI/network session.
+Multi-monitor rearrangement, display removal/replacement, sleep/wake, locked
+desktop capture, cursor appearance, and sustained 4K60 still need user testing.
+This backend still uses WindowServer and cannot promise to prevent its crashes.
+
+Observed 2026-12-03 on the current single display, macOS 26.5.2:
+  Selection tests: unset / empty / screencapturekit / cgdisplaystream / unknown passed.
+  Synthetic NV12 tests: padded strides, buffer bounds, async retention, pixel-buffer
+  lease budget, three-frame limit and full-range normalization passed.
+  Actual backend: 2304x1296, five valid frames, no invalid frames; stop/restart,
+  pause/resume, rate change and held frames surviving backend destruction passed.
+  No callbacks after Stop returned. VideoToolbox hardware HEVC produced 172469
+  encoded bytes from a captured frame; no screenshots or video were saved.
+  Changed production translation units passed real SDK syntax checks at a macOS
+  26 deployment target. This does not replace a complete application build.
+  clang-format was unavailable; formatting was maintained manually.
 
 This is an independent Apple API experiment. It contains no UU implementation
 and does not prove which capture path an active UU session chooses.

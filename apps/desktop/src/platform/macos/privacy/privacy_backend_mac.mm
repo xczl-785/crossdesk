@@ -19,6 +19,7 @@
 #include "privacy_cursor_mac.h"
 #include "rd_log.h"
 #include "../input/mac_injected_event.h"
+#include "../screen_capturer/macoscapturebackend.h"
 
 // These windows never take keyboard focus. Remote clicks pass through them;
 // physical input is intercepted independently on the controller's run loop.
@@ -259,6 +260,11 @@ class MacPrivacyBackend final : public PrivacyBackend {
     CFRelease(loop_);
   }
   PrivacyCapabilities Query() override {
+    if (const char* reason = SelectedMacCapturePrivacyRestriction())
+    {
+      return {false, false, reason};
+    }
+
     if (@available(macOS 14.0, *)) {
       if (!CGPreflightScreenCaptureAccess())
         return {false, false, "Grant Screen Recording permission to use privacy screen"};
