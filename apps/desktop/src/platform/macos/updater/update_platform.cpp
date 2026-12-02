@@ -1,4 +1,5 @@
 #include "updater/update_platform.h"
+#include "common/researchprofile.h"
 
 #include <libproc.h>
 #include <mach-o/dyld.h>
@@ -31,8 +32,12 @@ fs::path ExecutablePath() {
   return fs::canonical(buffer.data());
 }
 bool SupportedInstallation(const fs::path& application) {
+#if CROSSDESK_RESEARCH_BUILD
+  return false;
+#else
   return application == fs::path("/Applications/CrossDesk.app/Contents/MacOS/CrossDesk") &&
          fs::is_regular_file(HelperPath(application));
+#endif
 }
 int RunElevated(const fs::path& executable, const fs::path& job) {
   const auto command = ShellQuote(executable.string()) + " --install " + ShellQuote(job.string());

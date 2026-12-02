@@ -36,6 +36,7 @@
 #include "platform/single_instance.h"
 #include "rd_log.h"
 #include "render.h"
+#include "common/researchprofile.h"
 #if CROSSDESK_HAS_UPDATER
 #include "updater/update_platform.h"
 #endif
@@ -352,6 +353,22 @@ static int RunApplication(int argc, char* argv[], bool login_launch) {
 }
 
 int main(int argc, char* argv[]) {
+#if CROSSDESK_RESEARCH_BUILD
+  std::string profile_error;
+  if (!crossdesk::InitializeResearchProfile(profile_error)) {
+    std::cerr << profile_error << '\n';
+    return 1;
+  }
+  // A research app never performs installer/login-entry maintenance or acts as
+  // a supervisor for a different installed application.
+  if (argc > 1 && (HasArgument(argc, argv, "--autostart-migrate") ||
+      HasArgument(argc, argv, "--autostart-uninstall") ||
+      HasArgument(argc, argv, "--autostart") ||
+      HasArgument(argc, argv, "--macos-daemon"))) {
+    std::cerr << "Autostart and daemon maintenance are disabled in CrossDesk Research\n";
+    return 1;
+  }
+#endif
 #if defined(__APPLE__) || (defined(__linux__) && !defined(__OHOS__))
   if (argc == 2 && std::strcmp(argv[1], "--autostart-migrate") == 0) {
     crossdesk::PathManager paths("CrossDesk");
@@ -481,7 +498,7 @@ int main(int argc, char* argv[]) {
 #endif
 
   using crossdesk::platform::InstanceResult;
-#if CROSSDESK_HAS_UPDATER
+#if CROSSDESK_HAS_UPDATER && !CROSSDESK_RESEARCH_BUILD
   // Installer CLI commands above stay available during maintenance. Ordinary
   // launches (including daemon restarts) must not reopen the installation.
   try {

@@ -38,6 +38,13 @@ int main(int argc, char** argv)
         assert(scenario == "unset");
     }
 
+#if defined(CROSSDESK_RESEARCH_BUILD) && CROSSDESK_RESEARCH_BUILD
+    if (scenario == "unset" || scenario == "empty")
+    {
+        expected = MacCaptureBackend::CAPTURE_CGDISPLAYSTREAM;
+    }
+#endif
+
     if (value)
     {
         assert(setenv("CROSSDESK_MACOS_CAPTURE_BACKEND", value, 1) == 0);

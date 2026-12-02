@@ -78,3 +78,30 @@ Observed 2026-12-03 on the current single display, macOS 26.5.2:
 This is an independent Apple API experiment. It contains no UU implementation
 and does not prove which capture path an active UU session chooses.
 Related observation: https://github.com/kunkundi/crossdesk/issues/564
+
+Isolated macOS research app
+--------------------------
+The optional Xmake setting CROSSDESK_RESEARCH_BUILD=y enables a separate local
+profile and makes CGDisplayStream the default when no capture variable is set.
+An explicit CROSSDESK_MACOS_CAPTURE_BACKEND=screencapturekit still selects SCK.
+Standard builds continue to default to SCK.
+
+Package the research build with:
+  bash apps/desktop/scripts/macos/pkgresearch.sh
+
+The app is named CrossDesk Research.app, with bundle ID cn.crossdesk.research
+and executable CrossDeskResearch. It does not use the official installer hooks,
+updater helper, or shared virtual-microphone driver installer.
+Configuration, device identity, logs, temporary files, instance locks and
+activation IPC stay under the compile-time project-owned .research directory.
+The source project and its external volume must remain available during use.
+Research autostart, daemon maintenance, automatic update installation, permission
+migration and shared virtual microphone output are disabled. Direct IP listening
+is initially off and defaults to 52889 if enabled (outgoing connections keep the
+normal remote default 52888). This profile needs its own Screen Recording and
+Accessibility grants; it does not borrow or reset the official application's.
+
+Profile checks:
+  bash apps/desktop/scripts/macos/testresearchprofile.sh
+Standard-profile runtime locks/IPC are not exercised by this test; only research
+locks/IPC are created, inside the project's build directory.

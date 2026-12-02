@@ -4,6 +4,7 @@
 #include <random>
 
 #include "filesystem_utf8.h"
+#include "common/researchprofile.h"
 
 namespace crossdesk {
 namespace {
@@ -22,8 +23,14 @@ std::string Utf8(const std::filesystem::path& path) {
 
 std::filesystem::path MakeCache() {
   std::error_code ec;
+#if CROSSDESK_RESEARCH_BUILD
+  const auto temp = ResearchPath("tmp");
+  std::string error;
+  if (!EnsureResearchDirectory(temp, error)) return {};
+#else
   const auto temp = std::filesystem::temp_directory_path(ec);
   if (ec) return {};
+#endif
   std::random_device random;
   for (int attempt = 0; attempt < 20; ++attempt) {
     auto path = temp / ("crossdesk-clipboard-" + std::to_string(random()) +

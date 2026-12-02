@@ -1,4 +1,5 @@
 #include "runtime/gui_runtime.h"
+#include "common/researchprofile.h"
 
 #include <SDL3/SDL_timer.h>
 
@@ -18,6 +19,9 @@ namespace {
 constexpr uint32_t kPermissionRefreshIntervalVisibleMs = 500;
 
 NSURL* BundledMicrophoneInstaller() {
+#if CROSSDESK_RESEARCH_BUILD
+  return nil;
+#else
   NSBundle* bundle = NSBundle.mainBundle;
   if ([bundle.bundleURL.pathExtension isEqualToString:@"app"]) {
     return [bundle URLForResource:@"CrossDeskMicrophone" withExtension:@"pkg"];
@@ -26,9 +30,13 @@ NSURL* BundledMicrophoneInstaller() {
   NSURL* directory = [bundle.executableURL URLByDeletingLastPathComponent];
   NSURL* installer = [directory URLByAppendingPathComponent:@"CrossDeskMicrophone.pkg"];
   return [installer checkResourceIsReachableAndReturnError:nil] ? installer : nil;
+#endif
 }
 
 bool HasCrossDeskMicrophone() {
+#if CROSSDESK_RESEARCH_BUILD
+  return false;
+#else
   AudioObjectPropertyAddress address{kAudioHardwarePropertyTranslateUIDToDevice,
                                      kAudioObjectPropertyScopeGlobal,
                                      kAudioObjectPropertyElementMain};
@@ -38,6 +46,7 @@ bool HasCrossDeskMicrophone() {
   return AudioObjectGetPropertyData(kAudioObjectSystemObject, &address, sizeof(uid),
                                     &uid, &size, &device) == noErr &&
          device != kAudioObjectUnknown;
+#endif
 }
 
 void OpenPrivacyPreferences(const char *pane) {
@@ -138,10 +147,14 @@ void GuiRuntime::RefreshMacPermissionStatus(bool force) {
     if (HasCrossDeskMicrophone()) {
       mac_microphone_state_ = MacMicrophoneState::ready;
     } else {
+#if CROSSDESK_RESEARCH_BUILD
+      mac_microphone_state_ = MacMicrophoneState::missing;
+#else
       NSString* binary = @"/Library/Audio/Plug-Ins/HAL/CrossDeskMicrophone.driver/Contents/MacOS/CrossDeskMicrophone";
       mac_microphone_state_ = [NSFileManager.defaultManager isExecutableFileAtPath:binary]
                                   ? MacMicrophoneState::restart_required
                                   : MacMicrophoneState::missing;
+#endif
     }
   }
   const bool old_screen_recording_granted =

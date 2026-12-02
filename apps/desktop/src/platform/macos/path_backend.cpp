@@ -1,4 +1,5 @@
 #include "platform/path_backend.h"
+#include "common/researchprofile.h"
 
 #include <mach-o/dyld.h>
 
@@ -35,15 +36,27 @@ std::filesystem::path GetExecutableDirectory() {
 }
 
 std::filesystem::path GetConfigPath(const std::string& app_name) {
+#if CROSSDESK_RESEARCH_BUILD
+  return ResearchPath("config");
+#else
   return EnvOrDefault("XDG_CONFIG_HOME", Home() / ".config") / app_name;
+#endif
 }
 
 std::filesystem::path GetCachePath(const std::string& app_name) {
+#if CROSSDESK_RESEARCH_BUILD
+  return ResearchPath("cache");
+#else
   return EnvOrDefault("XDG_CACHE_HOME", Home() / ".cache") / app_name;
+#endif
 }
 
 std::filesystem::path GetLogPath(const std::string& app_name) {
+#if CROSSDESK_RESEARCH_BUILD
+  return ResearchPath("logs");
+#else
   return Home() / "Library" / "Logs" / app_name;
+#endif
 }
 
 }  // namespace crossdesk::platform

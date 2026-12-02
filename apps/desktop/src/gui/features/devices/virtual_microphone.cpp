@@ -1,4 +1,5 @@
 #include "virtual_microphone.h"
+#include "common/researchprofile.h"
 
 #ifndef __OHOS__
 #include <SDL3/SDL_audio.h>
@@ -51,6 +52,10 @@ VirtualMicrophone::VirtualMicrophone() = default;
 VirtualMicrophone::~VirtualMicrophone() { Close(); }
 
 bool VirtualMicrophone::Open() {
+#if CROSSDESK_RESEARCH_BUILD && defined(__APPLE__)
+  LOG_WARN("Microphone forwarding to the shared system driver is disabled in CrossDesk Research");
+  return false;
+#endif
 #ifdef __OHOS__
   return false;
 #else

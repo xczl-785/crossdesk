@@ -1,4 +1,5 @@
 #include "config_center.h"
+#include "common/researchprofile.h"
 
 #include <algorithm>
 #include <charconv>
@@ -152,7 +153,8 @@ int ConfigCenter::Load(LoadMode mode) {
   language_ = LanguageFromSetting(
       ini_->GetLongValue(section_, "language", LanguageSettingValue(language_)));
 
-  enable_ip_direct_ = ini_->GetBoolValue(section_, "enable_ip_direct", true);
+  enable_ip_direct_ = ini_->GetBoolValue(section_, "enable_ip_direct",
+      ProfileDirectListenerEnabledByDefault());
   ip_direct_only_ = ini_->GetBoolValue(section_, "ip_direct_only", false);
   connection_mode_ =
       enable_ip_direct_ &&
@@ -244,6 +246,10 @@ int ConfigCenter::Load(LoadMode mode) {
   enable_autostart_ =
       ini_->GetBoolValue(section_, "enable_autostart", enable_autostart_);
   enable_daemon_ = ini_->GetBoolValue(section_, "enable_daemon", enable_daemon_);
+#if CROSSDESK_RESEARCH_BUILD
+  enable_daemon_ = false;
+  enable_autostart_ = false;
+#endif
   enable_privacy_screen_.store(
       ini_->GetBoolValue(section_, "enable_privacy_screen", false));
   privacy_local_unlock_allowed_.store(
@@ -668,6 +674,9 @@ bool ConfigCenter::MigrateAutostartFromFile(const std::string& config_path,
 #endif
 
 int ConfigCenter::SetAutostart(bool enabled) {
+#if CROSSDESK_RESEARCH_BUILD
+  return enabled ? -1 : 0;
+#endif
 #ifdef _WIN32
   // System registration determines success; INI only mirrors the last
   // successfully applied preference. Unsupported builds never touch services.
@@ -713,6 +722,9 @@ int ConfigCenter::SetAutostart(bool enabled) {
 }
 
 int ConfigCenter::SetDaemon(bool enabled) {
+#if CROSSDESK_RESEARCH_BUILD
+  return enabled ? -1 : 0;
+#endif
 #if defined(_WIN32) || defined(__APPLE__) || (defined(__linux__) && !defined(__OHOS__))
   const bool previous = enable_daemon_;
 #endif
@@ -962,6 +974,9 @@ int ConfigCenter::GetDefaultSignalServerPort() const {
 bool ConfigCenter::IsSelfHosted() const { return enable_self_hosted_; }
 
 bool ConfigCenter::IsEnableAutostart() const {
+#if CROSSDESK_RESEARCH_BUILD
+  return false;
+#endif
 #ifdef _WIN32
   return IsServiceAutostartEnabled();
 #elif defined(__linux__) && !defined(__OHOS__)
@@ -973,7 +988,13 @@ bool ConfigCenter::IsEnableAutostart() const {
 #endif
 }
 
-bool ConfigCenter::IsEnableDaemon() const { return enable_daemon_; }
+bool ConfigCenter::IsEnableDaemon() const {
+#if CROSSDESK_RESEARCH_BUILD
+  return false;
+#else
+  return enable_daemon_;
+#endif
+}
 
 bool ConfigCenter::IsEnablePrivacyScreen() const {
   return enable_privacy_screen_.load();

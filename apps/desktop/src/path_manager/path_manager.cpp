@@ -4,6 +4,7 @@
 #include <mutex>
 
 #include "platform/path_backend.h"
+#include "common/researchprofile.h"
 
 #ifndef CROSSDESK_PORTABLE
 #define CROSSDESK_PORTABLE 0
@@ -38,7 +39,9 @@ PathManager::PathManager(const std::string& app_name) : app_name_(app_name) {
 }
 
 std::filesystem::path PathManager::GetConfigPath() {
-#if CROSSDESK_PORTABLE
+#if CROSSDESK_RESEARCH_BUILD
+  return ResearchPath("config");
+#elif CROSSDESK_PORTABLE
   return GetPortableRootPath() / "data";
 #else
   return platform::GetConfigPath(app_name_);
@@ -46,7 +49,9 @@ std::filesystem::path PathManager::GetConfigPath() {
 }
 
 std::filesystem::path PathManager::GetCachePath() {
-#if CROSSDESK_PORTABLE
+#if CROSSDESK_RESEARCH_BUILD
+  return ResearchPath("cache");
+#elif CROSSDESK_PORTABLE
   return GetPortableRootPath() / "data";
 #else
   return platform::GetCachePath(app_name_);
@@ -54,7 +59,9 @@ std::filesystem::path PathManager::GetCachePath() {
 }
 
 std::filesystem::path PathManager::GetLogPath() {
-#if CROSSDESK_PORTABLE
+#if CROSSDESK_RESEARCH_BUILD
+  return ResearchPath("logs");
+#elif CROSSDESK_PORTABLE
   return GetPortableRootPath() / "logs";
 #else
   return platform::GetLogPath(app_name_);

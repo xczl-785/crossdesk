@@ -12,6 +12,7 @@
 #include <thread>
 
 #include "filesystem_utf8.h"
+#include "common/researchprofile.h"
 #include "rd_log.h"
 
 namespace crossdesk {
@@ -154,7 +155,14 @@ bool Clipboard::SetFileOffer(std::shared_ptr<ClipboardFilePromise> offer, FileOf
     state->offer = std::move(offer);
     state->token = NSUUID.UUID.UUIDString.UTF8String;
     state->marker = ".crossdesk-paste-" + state->token;
+#if CROSSDESK_RESEARCH_BUILD
+    std::string directory_error;
+    const auto temporary = crossdesk::ResearchPath("tmp");
+    if (!crossdesk::EnsureResearchDirectory(temporary, directory_error)) return false;
+    std::string pattern = (temporary / "crossdesk-paste-XXXXXX").string();
+#else
     std::string pattern = std::string(NSTemporaryDirectory().UTF8String) + "crossdesk-paste-XXXXXX";
+#endif
     if (!mkdtemp(pattern.data())) return false;
     state->directory = pattern;
     const auto source = pattern + "/" + state->marker;

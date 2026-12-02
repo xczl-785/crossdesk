@@ -1,4 +1,5 @@
 #include "mac_permission_migration.h"
+#include "common/researchprofile.h"
 
 #import <Foundation/Foundation.h>
 #include <ApplicationServices/ApplicationServices.h>
@@ -157,6 +158,9 @@ MacPermissionMigrationResult Migrate(bool retry) {
 }  // namespace
 
 MacPermissionMigrationResult MigrateMacPermissions(bool retry) {
+#if CROSSDESK_RESEARCH_BUILD
+  return {};
+#else
   @autoreleasepool {
     @try {
       try {
@@ -168,5 +172,6 @@ MacPermissionMigrationResult MigrateMacPermissions(bool retry) {
       return {true, error.reason.UTF8String ?: "Permission migration failed"};
     }
   }
+#endif
 }
 }  // namespace crossdesk

@@ -10,12 +10,18 @@ export CLANG_MODULE_CACHE_PATH="$test_dir/module-cache"
 
 compiler="$(xcrun --find clang++)"
 sdk_path="$(xcrun --sdk macosx --show-sdk-path)"
-"$compiler" -std=c++17 -pthread -isysroot "$sdk_path" \
-    -fmodules-cache-path="$CLANG_MODULE_CACHE_PATH" \
-    -I "$project_root/apps/desktop/src/platform/macos/screen_capturer" \
-    "$project_root/apps/desktop/tests/macoscapturebackendtest.cpp" \
-    -o "$test_dir/macoscapturebackendtest"
-
-for scenario in unset empty sck cgdisplaystream unknown; do
-    "$test_dir/macoscapturebackendtest" "$scenario"
+for profile in standard research; do
+    profile_flags=()
+    if [[ "$profile" == research ]]; then
+        profile_flags+=(-DCROSSDESK_RESEARCH_BUILD=1)
+    fi
+    "$compiler" -std=c++17 -pthread -isysroot "$sdk_path" \
+        -fmodules-cache-path="$CLANG_MODULE_CACHE_PATH" \
+        ${profile_flags[@]+"${profile_flags[@]}"} \
+        -I "$project_root/apps/desktop/src/platform/macos/screen_capturer" \
+        "$project_root/apps/desktop/tests/macoscapturebackendtest.cpp" \
+        -o "$test_dir/macoscapturebackendtest-$profile"
+    for scenario in unset empty sck cgdisplaystream unknown; do
+        "$test_dir/macoscapturebackendtest-$profile" "$scenario"
+    done
 done

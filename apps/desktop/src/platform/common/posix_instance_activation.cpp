@@ -1,5 +1,6 @@
 #include "platform/instance_activation.h"
 #include "platform/single_instance.h"
+#include "common/researchprofile.h"
 
 #include <fcntl.h>
 #include <sys/socket.h>
@@ -30,12 +31,19 @@ std::string Environment(const char* name) {
 #endif
 
 std::string ActivationDirectory() {
+#if CROSSDESK_RESEARCH_BUILD
+  return ResearchPath("run").string();
+#else
   // Match the single-instance guard's user scope, independent of TMPDIR/HOME.
   return "/tmp/crossdesk-activation-" + std::to_string(geteuid());
+#endif
 }
 
 bool PrivateDirectory(bool create, std::string& error) {
   const auto directory = ActivationDirectory();
+#if CROSSDESK_RESEARCH_BUILD
+  if (create && !EnsureResearchDirectory(directory, error)) return false;
+#endif
   if (create && mkdir(directory.c_str(), 0700) != 0 && errno != EEXIST) {
     error = "Cannot create activation directory: " + std::string(strerror(errno));
     return false;
@@ -87,7 +95,14 @@ std::string ActivationPath(const std::string& application, std::string& error) {
     hash ^= byte;
     hash *= 1099511628211ull;
   }
-  return ActivationDirectory() + "/" + std::to_string(hash) + ".sock";
+  const auto path = ActivationDirectory() + "/" + std::to_string(hash) + ".sock";
+#if CROSSDESK_RESEARCH_BUILD
+  if (path.size() >= sizeof(sockaddr_un{}.sun_path)) {
+    error = "Research activation directory is too long for a Unix socket";
+    return {};
+  }
+#endif
+  return path;
 }
 
 int CreateSocket(std::string& error) {

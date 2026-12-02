@@ -1,4 +1,5 @@
 #include "platform/macos/runtime_daemon.h"
+#include "common/researchprofile.h"
 
 #import <AppKit/AppKit.h>
 #import <CoreFoundation/CoreFoundation.h>
@@ -209,6 +210,12 @@ void MacRuntimeDaemon::Initialize(int argc, char* argv[]) {
 }
 
 bool MacRuntimeDaemon::SetEnabled(bool enabled, std::string& error) {
+#if CROSSDESK_RESEARCH_BUILD
+  if (enabled) {
+    error = "Process daemon is disabled in CrossDesk Research";
+    return false;
+  }
+#endif
   std::lock_guard<std::mutex> lock(mutex_);
   error.clear();
   // Configuration-only callers do not own a GUI watcher.
@@ -324,11 +331,15 @@ void MacRuntimeDaemon::Shutdown(bool restart) {
 }
 
 int RunMacRuntimeDaemon(int argc, char* argv[]) {
+#if CROSSDESK_RESEARCH_BUILD
+  return 1;
+#else
   if (argc < 2 || std::strcmp(argv[1], kMacDaemonArgument) != 0 ||
       argv[0][0] != '/') return 1;
   @autoreleasepool {
     return Watch(argc, argv);
   }
+#endif
 }
 
 }  // namespace crossdesk::platform

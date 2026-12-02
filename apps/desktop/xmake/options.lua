@@ -34,9 +34,24 @@ function setup_options_and_dependencies(enable_dependencies)
         set_description("Build CrossDesk as a portable package that stores data beside the executable")
     option_end()
 
+    option("CROSSDESK_RESEARCH_BUILD")
+        set_default(false)
+        set_showmenu(true)
+        set_description("Build an isolated macOS research application with experimental capture")
+    option_end()
+
     -- Keep options discoverable when switching back from a CLI-only build.
     if enable_dependencies == false then
         return
+    end
+
+    if is_config("CROSSDESK_RESEARCH_BUILD", true) then
+        if not is_plat("macosx") then
+            raise("The isolated research profile currently supports macOS only")
+        end
+        local research_data = path.join(os.projectdir(), ".research")
+        add_defines("CROSSDESK_RESEARCH_BUILD=1",
+            'CROSSDESK_RESEARCH_DATA_ROOT="' .. research_data .. '"')
     end
 
     -- set_policy("build.warning", true)

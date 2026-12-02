@@ -1,4 +1,5 @@
 #include "platform/autostart_backend.h"
+#include "common/researchprofile.h"
 
 #import <Foundation/Foundation.h>
 
@@ -67,24 +68,40 @@ std::string GetAutostartExecutablePath() {
 
 bool EnableAutostart(const std::string& app_name,
                      const std::string& executable_path) {
+#if CROSSDESK_RESEARCH_BUILD
+  return false;
+#else
   return ConfigureLaunchAgent(app_name, executable_path, true);
+#endif
 }
 
 bool MigrateLegacyAutostart(const std::string& app_name) {
+#if CROSSDESK_RESEARCH_BUILD
+  return true;
+#else
   const auto executable = GetAutostartExecutablePath();
   return !executable.empty() && ConfigureLaunchAgent(app_name, executable, false);
+#endif
 }
 
 bool DisableAutostart(const std::string& app_name) {
+#if CROSSDESK_RESEARCH_BUILD
+  return true;
+#else
   const std::filesystem::path path = AutostartPath(app_name);
   if (path.empty()) return false;
   std::error_code error;
   return std::filesystem::remove(path, error) && !error;
+#endif
 }
 
 bool IsAutostartEnabled(const std::string& app_name) {
+#if CROSSDESK_RESEARCH_BUILD
+  return false;
+#else
   const std::filesystem::path path = AutostartPath(app_name);
   return !path.empty() && std::filesystem::is_regular_file(path);
+#endif
 }
 
 }  // namespace crossdesk::platform

@@ -1,4 +1,5 @@
 #include "platform/single_instance.h"
+#include "common/researchprofile.h"
 
 #include <cerrno>
 #include <cstring>
@@ -26,7 +27,17 @@ InstanceResult SingleInstanceGuard::TryAcquire(InstanceRole role,
   }
   // A fixed local path also coordinates launches with different TMPDIR/XDG
   // settings. O_CLOEXEC prevents unrelated desktop/helper processes retaining it.
-  const std::string path = "/tmp/" + application_ + "-" +
+#if CROSSDESK_RESEARCH_BUILD
+  const auto directory = ResearchPath("run");
+  if (!EnsureResearchDirectory(directory, error)) return InstanceResult::kError;
+  const std::string root = directory.string() + "/";
+  const auto application = application_ == "CrossDesk"
+      ? std::string(ProfileApplicationName()) : application_;
+#else
+  const std::string root = "/tmp/";
+  const auto& application = application_;
+#endif
+  const std::string path = root + application + "-" +
                            std::to_string(geteuid()) + "-" +
                            InstanceRoleName(role) + ".lock";
   const int fd = open(path.c_str(), O_CREAT | O_RDWR | O_CLOEXEC | O_NOFOLLOW, 0600);

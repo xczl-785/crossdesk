@@ -1,4 +1,5 @@
 #include "lan_identity.h"
+#include "common/researchprofile.h"
 #include "private_file.h"
 
 #include <openssl/crypto.h>
@@ -500,7 +501,7 @@ void Identity::Load() {
     if (!address.empty())
       settings["ports"][address] = settings.contains("port")
                                        ? settings["port"]
-                                       : nlohmann::json(52888u);
+                                       : nlohmann::json(ProfileDirectListenerPort());
   }
   Require(settings["ports"].is_object(), "Invalid LAN port settings");
   // Preserve the shared port when upgrading the IPv4 wildcard to dual stack.
@@ -634,7 +635,7 @@ void Identity::SaveSettings(const std::string& address, unsigned port) {
   state_ = std::move(next);
 }
 unsigned Identity::PortFor(const std::string& address) const {
-  return state_.at("settings").at("ports").value(address, 52888u);
+  return state_.at("settings").at("ports").value(address, ProfileDirectListenerPort());
 }
 bool Identity::HasPortFor(const std::string& address) const {
   return state_.at("settings").at("ports").contains(address);

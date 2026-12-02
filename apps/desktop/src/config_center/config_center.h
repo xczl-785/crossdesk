@@ -164,7 +164,11 @@ class ConfigCenter {
 
   LANGUAGE language_ = LANGUAGE::SYSTEM;
   CONNECTION_MODE connection_mode_ = CONNECTION_MODE::DEVICE_ID;
+#if CROSSDESK_RESEARCH_BUILD
+  bool enable_ip_direct_ = false;
+#else
   bool enable_ip_direct_ = true;
+#endif
   std::atomic<bool> ip_direct_only_{false};
   std::atomic<bool> desktop_realtime_rate_control_{true};
   VIDEO_ENCODE_FORMAT video_encode_format_ = VIDEO_ENCODE_FORMAT::H264_H265;
