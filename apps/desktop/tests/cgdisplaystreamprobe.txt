@@ -1,0 +1,48 @@
+CGDisplayStream research probe
+=============================
+
+Build and check API/permission availability without starting capture:
+  bash apps/desktop/scripts/macos/probe_cgdisplaystream.sh
+
+Run a five-second 640x360 BGRA / 10 FPS capture without saving images:
+  bash apps/desktop/scripts/macos/probe_cgdisplaystream.sh --capture
+
+Build outputs, compiler temporary files and module cache stay under:
+  build/cgdisplaystream-probe/
+
+The probe does not request permissions or change the installed CrossDesk app.
+--capture exits with code 2 when the calling application lacks permission.
+CGDisplayStream APIs are deprecated in macOS 14 and obsolete for SDK deployment
+targets >=15. This experiment deliberately targets macOS 14, dynamically checks
+the function symbols, and keeps the SDK deprecation warnings visible.
+
+Observed 2026-12-02, macOS 26.5.2 (25F84), Mac16,10, Apple Silicon:
+  api_available=true screen_capture_permission=true
+  stream_created=true start_error=0
+  frames=52 invalid_frames=0 stop_error=0 stopped_callback=true
+
+This confirms local API availability, stream creation, valid-size surface
+delivery and the asynchronous stopped callback. It does not establish content
+correctness, encoding quality, 4K60 performance, stability, or WindowServer
+crash prevention. No pixel data was read or stored by this probe.
+
+Possible integration boundary (not implemented yet)
+-------------------------------------------------
+Keep ScreenCapturerSck as the default. An explicitly selected experimental
+backend can implement the existing ScreenCapturer contract and pass retained
+CVPixelBuffer-wrapped IOSurfaces to MiniRTC, rather than replacing the transport
+or encoder. Surface lifetime must include IOSurface use-count protection while
+an asynchronous consumer is reading, not just CF object retention. Stop must
+wait for the stopped callback before releasing the stream.
+
+Before a usable application build, validate display switching, frame-rate
+changes, frame ownership and backpressure, topology changes, and stop/restart.
+The old display API has no ScreenCaptureKit window-exclusion filter: privacy
+cover capture requires an explicit compatible design or rejecting that mode;
+never silently weaken the user's privacy-screen request. System audio uses a
+separate ScreenCaptureKit stream, so changing video alone does not remove every
+ScreenCaptureKit interaction or necessarily remove the sharing indicator.
+
+This is an independent Apple API experiment. It contains no UU implementation
+and does not prove which capture path an active UU session chooses.
+Related observation: https://github.com/kunkundi/crossdesk/issues/564
