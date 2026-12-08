@@ -1,3 +1,5 @@
+> 本 fork 的 macOS 研究版与试用说明见 [研究分支文档](docs/research/README.md)（中文）。下方保留上游项目介绍。
+
 <div align="center">
   <img src="docs/images/crossdesk-banner.svg" width="420" alt="CrossDesk 标志：图标在左，双色文字在右" />
   <p>轻量、跨平台的远程桌面，支持电脑、浏览器、移动端和终端连接，用桌面墙集中查看与操控多台设备。</p>

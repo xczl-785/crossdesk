@@ -1,3 +1,5 @@
+> 本 fork 的 macOS 研究版与试用说明见 [研究分支文档](docs/research/README.md)（中文）。下方保留上游项目介绍。
+
 <div align="center">
   <img src="docs/images/crossdesk-banner.svg" width="420" alt="CrossDesk logo with the icon on the left and a two-tone wordmark on the right" />
   <p>A lightweight, cross-platform remote desktop for computers, browsers, mobile devices, and terminals, with DeskHub for viewing and controlling multiple desktops.</p>

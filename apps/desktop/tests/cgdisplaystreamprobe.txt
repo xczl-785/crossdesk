@@ -1,107 +1,12 @@
-CGDisplayStream research probe
-=============================
+CGDisplayStream research documentation
+=====================================
 
-Build and check API/permission availability without starting capture:
-  bash apps/desktop/scripts/macos/probe_cgdisplaystream.sh
+Current entry: docs/research/README.md
+Usage and backend switching: docs/research/USAGE.md
+Build and focused checks: docs/research/BUILD.md
+Implementation boundaries: docs/research/CAPTURE.md
+Validation, user feedback and deferred work: docs/research/STATUS.md
 
-Run a five-second 640x360 BGRA / 10 FPS capture without saving images:
-  bash apps/desktop/scripts/macos/probe_cgdisplaystream.sh --capture
-
-Build outputs, compiler temporary files and module cache stay under:
-  build/cgdisplaystream-probe/
-
-The probe does not request permissions or change the installed CrossDesk app.
---capture exits with code 2 when the calling application lacks permission.
-CGDisplayStream APIs are deprecated in macOS 14 and obsolete for SDK deployment
-targets >=15. This experiment deliberately targets macOS 14, dynamically checks
-the function symbols, and keeps the SDK deprecation warnings visible.
-
-Observed 2026-12-02, macOS 26.5.2 (25F84), Mac16,10, Apple Silicon:
-  api_available=true screen_capture_permission=true
-  stream_created=true start_error=0
-  frames=52 invalid_frames=0 stop_error=0 stopped_callback=true
-
-This confirms local API availability, stream creation, valid-size surface
-delivery and the asynchronous stopped callback. It does not establish content
-correctness, encoding quality, 4K60 performance, stability, or WindowServer
-crash prevention. No pixel data was read or stored by this probe.
-
-Experimental backend integration
---------------------------------
-The Mac factory now selects ScreenCapturerCgDisplayStream only when the process
-starts with CROSSDESK_MACOS_CAPTURE_BACKEND=cgdisplaystream. Unset, empty,
-screencapturekit, and unknown values keep ScreenCapturerSck as the default.
-The choice is frozen on first use and shared with the privacy backend.
-
-After building this branch, launch the newly built executable with:
-  CROSSDESK_MACOS_CAPTURE_BACKEND=cgdisplaystream <research-build-executable>
-
-The variable does not retrofit the already installed official application.
-Quit that research process and launch it without the variable to return to SCK.
-No global launchctl environment or user configuration is changed by this work.
-
-The experimental backend uses the existing ScreenCapturer contract, native
-CVPixelBuffer frames, MiniRTC encoder/transport, display IDs, and 4K pixel budget.
-It dynamically resolves legacy API functions and keys, supports stop/restart,
-frame-rate changes, same-session monitor selection, pause/resume, and retries
-capture after the selected display returns or its physical pixel size changes.
-New displays are admitted by the existing idle-display refresh contract.
-
-Privacy screen and local input blocking are explicitly reported unsupported
-in this experimental mode: CGDisplayStream cannot use the existing SCK window
-exclusion filter. Normal SCK privacy behavior remains unchanged. System audio
-still uses its separate SCK stream; this is not an audio-backend replacement.
-
-Focused checks (initialize the pinned MiniRTC submodule first):
-  bash apps/desktop/scripts/macos/testmacoscapturebackend.sh
-  bash apps/desktop/scripts/macos/testcgdisplayframe.sh
-  SPDLOG_INCLUDE_DIR=<real-spdlog-include> bash apps/desktop/scripts/macos/testcgdisplaystream.sh --hevc
-
-These checks use real Apple frameworks and count frames/encoded bytes without
-writing screenshots or video. They do not test the full GUI/network session.
-Multi-monitor rearrangement, display removal/replacement, sleep/wake, locked
-desktop capture, cursor appearance, and sustained 4K60 still need user testing.
-This backend still uses WindowServer and cannot promise to prevent its crashes.
-
-Observed 2026-12-03 on the current single display, macOS 26.5.2:
-  Selection tests: unset / empty / screencapturekit / cgdisplaystream / unknown passed.
-  Synthetic NV12 tests: padded strides, buffer bounds, async retention, pixel-buffer
-  lease budget, three-frame limit and full-range normalization passed.
-  Actual backend: 2304x1296, five valid frames, no invalid frames; stop/restart,
-  pause/resume, rate change and held frames surviving backend destruction passed.
-  No callbacks after Stop returned. VideoToolbox hardware HEVC produced 172469
-  encoded bytes from a captured frame; no screenshots or video were saved.
-  Changed production translation units passed real SDK syntax checks at a macOS
-  26 deployment target. This does not replace a complete application build.
-  clang-format was unavailable; formatting was maintained manually.
-
-This is an independent Apple API experiment. It contains no UU implementation
-and does not prove which capture path an active UU session chooses.
-Related observation: https://github.com/kunkundi/crossdesk/issues/564
-
-Isolated macOS research app
---------------------------
-The optional Xmake setting CROSSDESK_RESEARCH_BUILD=y enables a separate local
-profile and makes CGDisplayStream the default when no capture variable is set.
-An explicit CROSSDESK_MACOS_CAPTURE_BACKEND=screencapturekit still selects SCK.
-Standard builds continue to default to SCK.
-
-Package the research build with:
-  bash apps/desktop/scripts/macos/pkgresearch.sh
-
-The app is named CrossDesk Research.app, with bundle ID cn.crossdesk.research
-and executable CrossDeskResearch. It does not use the official installer hooks,
-updater helper, or shared virtual-microphone driver installer.
-Configuration, device identity, logs, temporary files, instance locks and
-activation IPC stay under the compile-time project-owned .research directory.
-The source project and its external volume must remain available during use.
-Research autostart, daemon maintenance, automatic update installation, permission
-migration and shared virtual microphone output are disabled. Direct IP listening
-is initially off and defaults to 52889 if enabled (outgoing connections keep the
-normal remote default 52888). This profile needs its own Screen Recording and
-Accessibility grants; it does not borrow or reset the official application's.
-
-Profile checks:
-  bash apps/desktop/scripts/macos/testresearchprofile.sh
-Standard-profile runtime locks/IPC are not exercised by this test; only research
-locks/IPC are created, inside the project's build directory.
+Original notes through 2026-12-03 are preserved unchanged (with a history
+header) at docs/research/history/2026-12-03-notes.txt. Historical launch
+instructions mix standard and research defaults; use the current guides.

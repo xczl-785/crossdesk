@@ -1,5 +1,7 @@
 # Build from source
 
+> For this fork’s isolated macOS research app, use the [research build guide](research/BUILD.md) (Chinese); its packaging and installation paths differ from the standard app below.
+
 [Back to README](../README.md) · [中文](BUILD.md)
 
 Build dependencies, configuration, packaging, and signing are organized by platform below. Prebuilt packages are available from [downloads](../README.md#download).

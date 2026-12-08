@@ -2,6 +2,10 @@
 
 [项目首页](../README_ZH.md) · [English user guide](USER_GUIDE_EN.md)
 
+## 本 fork 的 macOS 研究版
+
+我们增加的 CGDisplayStream 采集、独立研究应用、构建方法和验证状态见[研究分支文档](research/README.md)。普通版与研究版的默认链路、安装方式和数据目录不同。下方继续提供上游通用功能导航。
+
 ## 第一次使用
 
 1. [下载并选择客户端](../README_ZH.md#download)。

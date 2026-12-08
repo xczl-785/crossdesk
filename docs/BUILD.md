@@ -1,5 +1,7 @@
 # 从源码构建
 
+> 本 fork 的隔离研究版请使用[研究版构建说明](research/BUILD.md)，其打包和安装路径与下文普通版不同。
+
 [返回 README](../README_ZH.md) · [English](BUILD_EN.md)
 
 下文按平台介绍依赖、编译参数、打包和签名。安装包见 [下载页面](../README_ZH.md#download)，版本同步和发布编号见 [版本管理](VERSIONING.md)。
