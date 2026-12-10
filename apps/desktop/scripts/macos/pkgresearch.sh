@@ -12,6 +12,30 @@ expected_ui_version="1.7.9-research-20261210"
 export TMPDIR="$project_root/build/research-app/tmp/"
 mkdir -p "$TMPDIR" "$dist_dir"
 
+# Resolve a local development certificate before replacing any packaged output.
+# Never silently fall back to ad-hoc signing or choose between multiple accounts.
+sign_identity="$(python3 - "${CROSSDESK_RESEARCH_SIGN_IDENTITY:-}" <<'PY'
+import re
+import subprocess
+import sys
+
+identities = subprocess.check_output(
+    ['security', 'find-identity', '-v', '-p', 'codesigning'], text=True)
+candidates = re.findall(
+    r'^\s*\d+\) ([0-9A-F]{40}) "(Apple Development: [^"]+)"',
+    identities, re.MULTILINE)
+requested = sys.argv[1]
+if requested:
+    candidates = [(fingerprint, name) for fingerprint, name in candidates
+                  if requested.upper() == fingerprint or requested == name]
+if len(candidates) != 1:
+    raise SystemExit('Select exactly one valid Apple Development identity with '
+                     'CROSSDESK_RESEARCH_SIGN_IDENTITY (SHA-1 fingerprint or full name). '
+                     'Ad-hoc and distribution signing are not used for this research package.')
+print(candidates[0][0])
+PY
+)"
+
 if [[ ! -f "$binary_dir/crossdesk" || ! -f "$binary_dir/libslint_cpp.dylib" ]]; then
     echo "Build the CROSSDESK_RESEARCH_BUILD profile before packaging." >&2
     exit 2
@@ -49,7 +73,7 @@ info = {
     'CFBundleIdentifier': 'cn.crossdesk.research',
     'CFBundleExecutable': 'CrossDeskResearch',
     'CFBundlePackageType': 'APPL',
-    'CFBundleVersion': '20261210.2',
+    'CFBundleVersion': '20261210.3',
     'CFBundleShortVersionString': '1.7.9-research',
     'CFBundleIconFile': 'research.icns',
     'LSMinimumSystemVersion': '14.0',
@@ -105,7 +129,27 @@ for name in sys.argv[1:]:
             continue
         raise SystemExit(f'Unbundled dependency: {name}: {dependency}')
 PY
-codesign --force --sign - "$library"
-codesign --force --sign - --identifier cn.crossdesk.research "$app_bundle"
+codesign --force --sign "$sign_identity" --timestamp=none \
+    --identifier cn.crossdesk.research.slint "$library"
+codesign --force --sign "$sign_identity" --timestamp=none \
+    --identifier cn.crossdesk.research "$app_bundle"
 codesign --verify --deep --strict "$app_bundle"
+python3 - "$app_bundle" "$library" <<'PY'
+import re
+import subprocess
+import sys
+
+teams = []
+for target in sys.argv[1:]:
+    result = subprocess.run(['codesign', '-d', '--verbose=4', '-r-', target],
+                            check=True, capture_output=True, text=True)
+    details = result.stdout + result.stderr
+    team = re.search(r'^TeamIdentifier=(\w+)$', details, re.MULTILINE)
+    if not team or 'Signature=adhoc' in details or 'cdhash H' in details:
+        raise SystemExit('Expected a certificate-based development signature: ' + target)
+    teams.append(team.group(1))
+if len(set(teams)) != 1:
+    raise SystemExit('Research application and Slint must use the same signing team')
+print('Apple Development signature verified; application and Slint share one team.')
+PY
 printf '%s\n' "$app_bundle"

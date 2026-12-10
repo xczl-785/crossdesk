@@ -4,7 +4,7 @@
 
 ## 启动与权限
 
-打开 `/Applications/CrossDesk Research.app`。它使用独立身份 `cn.crossdesk.research`，可与 `/Applications/CrossDesk.app` 分别安装。研究版需要自己的屏幕录制与辅助功能授权；在 macOS 系统设置中认准研究版，不要重置正式版权限。
+打开 `/Applications/CrossDesk Research.app`。它使用独立身份 `cn.crossdesk.research`，可与 `/Applications/CrossDesk.app` 分别安装。当前包使用 Apple Development 签名；首次从旧临时签名包更新后，可能需要重新允许外置磁盘访问、屏幕录制和辅助功能。研究版需要自己的屏幕录制与辅助功能授权；在 macOS 系统设置中认准研究版，不要重置正式版权限。
 
 设备 ID、密码及可信设备来自研究版自己的配置，连接时以研究版界面显示为准。虚拟麦克风安装被禁用，出现相应提示可点“稍后”；具体受限功能见[能力边界](CAPTURE.md)。
 
