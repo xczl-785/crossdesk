@@ -38,6 +38,14 @@ CGDisplayStream 通过串行回调提供 IOSurface，帧适配器包装成 NV12 
 
 隔离是为了避免试用触碰已安装正式版。包名和进程名独立不代表已经验证所有双应用并发场景；不要将研究打包改成正式安装器。
 
+## 键盘输入
+
+Mac 被控端将远程 Caps Lock 按下、松开转换为原生 `NX_SYSDEFINED` 辅助键事件，由 macOS 按当前输入法设置解释，不直接强制翻转 HID 大写锁定。启用 Caps Lock 切换输入源时，短按用于中英文切换、长按仍由系统决定是否开启大写锁定；未启用该设置时不替用户修改设置。按住时的重复 down 和未配对的 up 不产生额外事件，释放与失焦清理仍使用同一接收入口。
+
+原生事件保留 CrossDesk 注入标记和本进程身份，沿用隐私输入过滤规则；没有为了这次修复放行本地系统键。普通字符和其他修饰键的注入路径保持原有实现。
+
+实现由 [SendKeyboardCommand](../../apps/desktop/src/platform/macos/input/keyboard/keyboard_capturer.cpp) 和 [CreateMacCapsLockEvent](../../apps/desktop/src/platform/macos/input/keyboard/macoscapslockevent.mm) 负责；[回归检查](../../apps/desktop/tests/macoscapslocktest.mm) 检查事件协议及身份。真实系统和远程链路的验证范围见[状态页](STATUS.md)。
+
 ## 代码入口
 
 以下相对链接均指向仓库源码；修改机制时先核对实现，再更新本页。

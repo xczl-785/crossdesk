@@ -2,7 +2,7 @@
 
 [研究分支入口](README.md) · [通用构建指南](../BUILD.md)
 
-本页用于现有工作区的 Apple Silicon 研究构建。命令在仓库根目录的 Bash 中执行；本次只整理文档，没有重新构建、运行采集或更换已安装应用。
+本页用于现有工作区的 Apple Silicon 研究构建和研究版替换。命令在仓库根目录的 Bash 中执行；当前安装版本与验证结果由[状态页](STATUS.md)维护。
 
 ## 复用现有环境
 
@@ -26,7 +26,7 @@ xmake f -p macosx -a arm64 -m release \
   -o build/research-app/build --target_minver=14.0 \
   --CROSSDESK_BUILD_DESKTOP=y --CROSSDESK_BUILD_CLI=n \
   --CROSSDESK_RESEARCH_BUILD=y --CROSSDESK_PORTABLE=n \
-  --CROSSDESK_VERSION=1.7.8-research-20261203 --USE_CUDA=n \
+  --CROSSDESK_VERSION=1.7.9-research-20261210 --USE_CUDA=n \
   --MINIRTC_ENABLE_AOM=n --MINIRTC_INCLUDE_VIRTUAL_ICE_INTERFACES=n \
   --require=n -y
 xmake require -j4 -y
@@ -34,11 +34,21 @@ xmake build -j4 crossdesk
 bash apps/desktop/scripts/macos/pkgresearch.sh
 ```
 
-MiniRTC 必须是仓库固定子模块提交，缺失时在已配置工程内输出的环境中运行 `git submodule update --init --depth=1 deps/submodules/minirtc`。不要为了本实验升级依赖版本。
+MiniRTC 必须是仓库固定子模块提交；同步上游后也要先更新子模块工作区，避免用旧依赖打包。缺失时在已配置工程内输出的环境中运行 `git submodule update --init --depth=1 deps/submodules/minirtc`。不要单独升级到子模块远端的最新版本。
 
 程序输出在 `build/research-app/build/macosx/arm64/release/`；打包输出为 `build/research-app/dist/CrossDesk Research.app`。脚本只生成研究 `.app`、修正 Slint 依赖并做 ad-hoc 签名校验，不安装到 `/Applications`，不做正式 `.pkg` 的安装钩子、升级器或虚拟麦克风安装。重新安装前先退出研究版，目标只使用 `/Applications/CrossDesk Research.app`，保留正式版路径。重新签名后权限是否仍有效需实际确认。
 
 包版本当前固定在 `pkgresearch.sh`，UI 版本由构建参数给定。以后恢复开发并发布新研究包时，应同时检查二者及源码提交记录，不能只改文档版本号。此包未作 Developer ID 签名和公证。
+
+## 替换已安装研究版
+
+先完成构建、打包及签名验证，再退出 `/Applications/CrossDesk Research.app`。退出会中断当前研究版的远程会话；可以提前在本机准备好复制和启动操作。确认研究进程已退出，不停止正式版。
+
+替换前核对新旧包的 `CFBundleIdentifier` 均为 `cn.crossdesk.research`，并将旧包保留到工程内 `build/research-app/` 的明确备份位置。用 `ditto` 将打包成果复制到 `/Applications/CrossDesk Research.app`，复制后重新运行 `codesign --verify --deep --strict`，核对版本及主程序哈希与打包成果一致，然后用 `open '/Applications/CrossDesk Research.app'` 启动。
+
+不要删除或替换 `.research/`，也不要操作 `/Applications/CrossDesk.app`。新包启动失败时，先退出新研究进程，再从工程内备份恢复旧包。旧包仅在确认无需回退后清理。ad-hoc 重签后可能需要用户在系统设置中重新授予研究版屏幕录制或辅助功能权限；不得绕过 TCC 或借用正式版权限。
+
+安装摘要记录源码提交、MiniRTC 提交、包版本、主程序哈希、签名和正式版前后比对结果；不记录设备身份或运行凭据。
 
 ## 按改动选择检查
 
@@ -46,6 +56,8 @@ MiniRTC 必须是仓库固定子模块提交，缺失时在已配置工程内输
 
 | 变动 | 检查入口 | 会做什么 |
 | --- | --- | --- |
+| Mac Caps Lock 注入 | `xmake build macos_caps_lock_test && xmake run macos_caps_lock_test` | 检查原生按下/松开、重复事件抑制、注入身份；不向用户会话发按键 |
+| Mac 键盘捕获 | `xmake build macos_keyboard_capturer_test && xmake run macos_keyboard_capturer_test` | 检查 Caps Lock、Fn、Shift 的捕获事件转换 |
 | 采集选择规则 | `bash apps/desktop/scripts/macos/testmacoscapturebackend.sh` | 普通/研究默认值、显式值、未知值和首次选择固定 |
 | 帧适配与内存管理 | `bash apps/desktop/scripts/macos/testcgdisplayframe.sh` | NV12 stride、边界、范围转换和异步租约 |
 | 采集生命周期、硬件编码 | `bash apps/desktop/scripts/macos/testcgdisplaystream.sh --hevc` | 实际录屏、停止/重启和 VideoToolbox HEVC |
@@ -58,4 +70,4 @@ MiniRTC 必须是仓库固定子模块提交，缺失时在已配置工程内输
 
 `build/research-app/logs/` 保留本机构建日志；`build-summary.json`、`installed-summary.json`、`official-before.json` 是本地摘要与安装前基线。它们不是冷启动必须存在的版本控制资料。已确认的结果与对应提交保存在[状态与验证](STATUS.md)，避免删除缓存后丢失全部解释。
 
-保留后续可复用的工具和依赖缓存。清理前先确认没有构建进程或引用；正在运行研究版时不要清理 `.research/`。本次没有删除缓存。
+保留后续可复用的工具和依赖缓存。清理前先确认没有构建进程或引用；正在运行研究版时不要清理 `.research/`。不因一次替换删除可复用缓存。

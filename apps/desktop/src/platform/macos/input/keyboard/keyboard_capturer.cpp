@@ -1,14 +1,13 @@
 #include "keyboard_capturer.h"
 
 #include <Carbon/Carbon.h>
-#include <IOKit/hidsystem/IOHIDLib.h>
-#include <IOKit/hidsystem/IOHIDParameter.h>
 
 #include <cstdint>
 #include <string>
 #include <unordered_map>
 
 #include "keyboard_converter.h"
+#include "macoscapslockevent.h"
 #include "../mac_injected_event.h"
 #include "rd_log.h"
 
@@ -314,29 +313,6 @@ CGEventFlags ToCGEventFlags(uint32_t injected_flags) {
   return flags;
 }
 
-static bool ToggleMacCapsLockState(bool& caps_locked) {
-  io_service_t service = IOServiceGetMatchingService(
-      kIOMainPortDefault, IOServiceMatching(kIOHIDSystemClass));
-  if (!service) {
-    return false;
-  }
-  io_connect_t connect = IO_OBJECT_NULL;
-  kern_return_t kr = IOServiceOpen(service, mach_task_self(),
-                                   kIOHIDParamConnectType, &connect);
-  IOObjectRelease(service);
-  if (kr != KERN_SUCCESS || connect == IO_OBJECT_NULL) {
-    return false;
-  }
-  bool locked = false;
-  kr = IOHIDGetModifierLockState(connect, kIOHIDCapsLockState, &locked);
-  if (kr == KERN_SUCCESS) {
-    caps_locked = !locked;
-    kr = IOHIDSetModifierLockState(connect, kIOHIDCapsLockState, caps_locked);
-  }
-  IOServiceClose(connect);
-  return kr == KERN_SUCCESS;
-}
-
 int PlatformKeyboardCapturer::SendKeyboardCommand(int key_code, bool is_down,
                                                  uint32_t scan_code,
                                                  bool extended) {
@@ -345,7 +321,26 @@ int PlatformKeyboardCapturer::SendKeyboardCommand(int key_code, bool is_down,
   auto key_it = vkCodeToCGKeyCode.find(key_code);
   if (key_it != vkCodeToCGKeyCode.end()) {
     const CGKeyCode cg_key_code = static_cast<CGKeyCode>(key_it->second);
-    if (cg_key_code == kVK_CapsLock && is_down == injected_caps_lock_down_) {
+    if (cg_key_code == kVK_CapsLock)
+    {
+      if (is_down == injected_caps_lock_down_)
+      {
+        return 0;
+      }
+
+      CGEventRef event = CreateMacCapsLockEvent(is_down,
+          ToCGEventFlags(injected_modifier_state_.flags()));
+      if (!event)
+      {
+        LOG_ERROR("CreateMacCapsLockEvent failed");
+        return -1;
+      }
+
+      CGEventSetIntegerValueField(event, kCGEventSourceUserData,
+                                 kCrossDeskInjectedEvent);
+      CGEventPost(kCGHIDEventTap, event);
+      CFRelease(event);
+      injected_caps_lock_down_ = is_down;
       return 0;
     }
 
@@ -365,15 +360,6 @@ int PlatformKeyboardCapturer::SendKeyboardCommand(int key_code, bool is_down,
     bool caps_locked =
         (CGEventSourceFlagsState(kCGEventSourceStateCombinedSessionState) &
          kCGEventFlagMaskAlphaShift) != 0;
-    if (cg_key_code == kVK_CapsLock) {
-      if (is_down && !ToggleMacCapsLockState(caps_locked)) {
-        CFRelease(event);
-        LOG_ERROR("ToggleMacCapsLockState failed");
-        return -1;
-      }
-      injected_caps_lock_down_ = is_down;
-    }
-
     CGEventFlags flags =
         ToCGEventFlags(injected_modifier_state_.Update(key_code, is_down));
     if (caps_locked) {

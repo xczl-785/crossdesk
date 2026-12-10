@@ -183,8 +183,20 @@ function setup_targets()
             add_includedirs("apps/desktop/src/platform/macos/input",
                 "apps/desktop/src/device_controller", "apps/desktop/src/common",
                 "apps/desktop/src/log", "libs/wire/include")
-            add_files("apps/desktop/tests/macos_keyboard_capturer_test.cpp")
-            add_frameworks("ApplicationServices", "Carbon", "IOKit")
+            add_files("apps/desktop/tests/macos_keyboard_capturer_test.cpp",
+                "apps/desktop/src/platform/macos/input/keyboard/macoscapslockevent.mm")
+            add_frameworks("AppKit", "ApplicationServices", "Carbon", "IOKit")
+
+        target("macos_caps_lock_test")
+            set_kind("binary")
+            set_default(false)
+            add_includedirs("apps/desktop/src/platform/macos/input",
+                "apps/desktop/src/device_controller", "apps/desktop/src/common",
+                "apps/desktop/src/log", "libs/wire/include")
+            add_files("apps/desktop/tests/macoscapslocktest.mm",
+                "apps/desktop/src/platform/macos/input/keyboard/macoscapslockevent.mm")
+            add_mxxflags("-fobjc-arc")
+            add_frameworks("AppKit", "ApplicationServices", "Carbon", "IOKit")
     end
 
     target("cursor_position_test")
@@ -501,9 +513,10 @@ function setup_targets()
                 "apps/desktop/src/platform/windows/input")
             add_syslinks("Wtsapi32", {public = true})
         elseif is_os("macosx") then
-            add_frameworks("Carbon", {public = true})
+            add_frameworks("AppKit", "Carbon", {public = true})
             add_files("apps/desktop/src/platform/macos/input/mouse/*.cpp",
                 "apps/desktop/src/platform/macos/input/keyboard/*.cpp",
+                "apps/desktop/src/platform/macos/input/keyboard/*.mm",
                 "apps/desktop/src/platform/macos/input/device_controller_factory.cpp")
             add_includedirs("apps/desktop/src/platform/macos/input/mouse",
                 "apps/desktop/src/platform/macos/input/keyboard",
