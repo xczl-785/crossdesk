@@ -8,6 +8,7 @@ dist_dir="$project_root/build/research-app/dist"
 app_bundle="$dist_dir/CrossDesk Research.app"
 executable="$app_bundle/Contents/MacOS/CrossDeskResearch"
 library="$app_bundle/Contents/Frameworks/libslint_cpp.dylib"
+expected_ui_version="1.7.9-research-20261210"
 export TMPDIR="$project_root/build/research-app/tmp/"
 mkdir -p "$TMPDIR" "$dist_dir"
 
@@ -17,6 +18,11 @@ if [[ ! -f "$binary_dir/crossdesk" || ! -f "$binary_dir/libslint_cpp.dylib" ]]; 
 fi
 if ! strings "$binary_dir/crossdesk" | /usr/bin/grep -F 'CrossDeskResearch' >/dev/null; then
     echo "Refusing to package a binary without the isolated research identity." >&2
+    exit 2
+fi
+if ! strings "$binary_dir/crossdesk" | /usr/bin/grep -Fx "$expected_ui_version" >/dev/null; then
+    echo "Refusing to package a stale binary; expected UI version: $expected_ui_version" >&2
+    echo "Check xmake's configured build directory and pass the matching binary directory." >&2
     exit 2
 fi
 if [[ -e "$app_bundle" ]]; then
@@ -43,7 +49,7 @@ info = {
     'CFBundleIdentifier': 'cn.crossdesk.research',
     'CFBundleExecutable': 'CrossDeskResearch',
     'CFBundlePackageType': 'APPL',
-    'CFBundleVersion': '20261210.1',
+    'CFBundleVersion': '20261210.2',
     'CFBundleShortVersionString': '1.7.9-research',
     'CFBundleIconFile': 'research.icns',
     'LSMinimumSystemVersion': '14.0',
