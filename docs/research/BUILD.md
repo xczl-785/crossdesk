@@ -42,11 +42,11 @@ MiniRTC 必须是仓库固定子模块提交；同步上游后也要先更新子
 
 ## 替换已安装研究版
 
-先完成构建、打包及签名验证，再退出 `/Applications/CrossDesk Research.app`。退出会中断当前研究版的远程会话；可以提前在本机准备好复制和启动操作。确认研究进程已退出，不停止正式版。
+先完成构建、打包及签名验证，再通过应用的退出操作关闭 `/Applications/CrossDesk Research.app`，不要仅依赖 `SIGTERM`。退出会中断当前研究版的远程会话；可以提前在本机准备好复制和启动操作。确认研究进程已退出，不停止正式版。
 
 替换前核对新旧包的 `CFBundleIdentifier` 均为 `cn.crossdesk.research`，并将旧包保留到工程内 `build/research-app/` 的明确备份位置。用 `ditto` 将打包成果复制到 `/Applications/CrossDesk Research.app`，复制后重新运行 `codesign --verify --deep --strict`，核对版本及主程序哈希与打包成果一致，然后用 `open '/Applications/CrossDesk Research.app'` 启动。
 
-不要删除或替换 `.research/`，也不要操作 `/Applications/CrossDesk.app`。新包启动失败时，先退出新研究进程，再从工程内备份恢复旧包。旧包仅在确认无需回退后清理。ad-hoc 重签后可能需要用户在系统设置中重新授予研究版屏幕录制或辅助功能权限；不得绕过 TCC 或借用正式版权限。
+不要删除或替换 `.research/`，也不要操作 `/Applications/CrossDesk.app`。新包启动失败时，先退出新研究进程，再从工程内备份恢复旧包。旧包仅在确认无需回退后清理。ad-hoc 重签后可能需要用户重新允许外置磁盘访问，并在系统设置中重新授予研究版屏幕录制或辅助功能权限；不得绕过 TCC 或借用正式版权限。研究版数据位于外置盘，若启动停在数据目录权限操作且没有新连接日志，先核对系统授权提示，不要直接认作服务或键盘修复失败。
 
 安装摘要记录源码提交、MiniRTC 提交、包版本、主程序哈希、签名和正式版前后比对结果；不记录设备身份或运行凭据。
 

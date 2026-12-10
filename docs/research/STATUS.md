@@ -28,11 +28,15 @@
 | `b62b981` | 显式选择的 CG backend 与帧适配、针对性检查 |
 | `c8a77eab0d03b29a1e01f0643f02067fabe47a08` | 独立研究 profile 与打包；已安装应用的源码基线 |
 
-2026-12-03 交付 `/Applications/CrossDesk Research.app`，bundle `cn.crossdesk.research`，UI 版本 `1.7.8-research-20261203`，包版本 `1.7.8-research` / `20261203.1`。MiniRTC 固定在 `3931baa883fc581328d4345f4092e9813d2fe214`。之后的文档提交不会改变该应用的代码基线。
+旧包：2026-12-03 交付 `/Applications/CrossDesk Research.app`，bundle `cn.crossdesk.research`，UI 版本 `1.7.8-research-20261203`，包版本 `1.7.8-research` / `20261203.1`。MiniRTC 固定在 `3931baa883fc581328d4345f4092e9813d2fe214`。该旧包的代码基线不受后续文档提交影响。
 
 当时已完成完整 arm64 release 构建、Slint 依赖封装、ad-hoc 签名验证、GUI 启动及连接服务。安装前后正式版主程序和 Info.plist 哈希一致；研究进程日志、锁和激活路径落在项目内。该记录不等于已测试所有正式版与研究版同时运行的组合。
 
-本地安装摘要见 `build/research-app/installed-summary.json`，打包代码见[构建说明](BUILD.md)。本页记录历史交付结果，不把本地日志或未执行的命令当作新一轮验证。
+本次修复源码 `94636f1c71e785e2a4cbf9b4e339dca5016bcfd4` 已推送至个人研究分支，包含 `upstream/mcp` 至 `dc60f6c`；MiniRTC 为 `aa3f9c96adb42975bc20dee6192aaf332d2a9525`。完整 arm64 release 构建、打包、依赖封装及 ad-hoc 签名验证已通过，新包 UI 版本 `1.7.9-research-20261210`，包版本 `1.7.9-research` / `20261210.1`。
+
+新包已复制到 `/Applications/CrossDesk Research.app`，安装后二进制哈希与打包成果一致，正式版主程序和 Info.plist 哈希不变；旧包保留在工程内 `build/research-app/backups/20261210-before-capsfix.app` 用于回退。新进程已创建，但启动停留在研究数据目录的权限操作，尚无新连接日志；正在等待用户确认外置磁盘授权提示，不能把进程存在等同于已恢复远程服务。
+
+本次安装摘要见 `build/research-app/installed-summary-20261210.json`。旧包安装摘要见 `build/research-app/installed-summary.json`，打包代码见[构建说明](BUILD.md)。本页记录历史交付结果，不把本地日志或未执行的命令当作新一轮验证。
 
 ## 技术检查已经覆盖什么
 
