@@ -32,11 +32,15 @@
 
 当时已完成完整 arm64 release 构建、Slint 依赖封装、ad-hoc 签名验证、GUI 启动及连接服务。安装前后正式版主程序和 Info.plist 哈希一致；研究进程日志、锁和激活路径落在项目内。该记录不等于已测试所有正式版与研究版同时运行的组合。
 
-本次修复源码 `94636f1c71e785e2a4cbf9b4e339dca5016bcfd4` 已推送至个人研究分支，包含 `upstream/mcp` 至 `dc60f6c`；MiniRTC 为 `aa3f9c96adb42975bc20dee6192aaf332d2a9525`。完整 arm64 release 构建、打包、依赖封装及 ad-hoc 签名验证已通过，新包 UI 版本 `1.7.9-research-20261210`，包版本 `1.7.9-research` / `20261210.1`。
+Caps Lock 修复源码 `94636f1c71e785e2a4cbf9b4e339dca5016bcfd4` 和打包防错 `7f656ea` 已推送至个人研究分支，包含 `upstream/mcp` 至 `dc60f6c`；MiniRTC 为 `aa3f9c96adb42975bc20dee6192aaf332d2a9525`。
 
-新包已复制到 `/Applications/CrossDesk Research.app`，安装后二进制哈希与打包成果一致，正式版主程序和 Info.plist 哈希不变；旧包保留在工程内 `build/research-app/backups/20261210-before-capsfix.app` 用于回退。新进程已创建，但启动停留在研究数据目录的权限操作，尚无新连接日志；正在等待用户确认外置磁盘授权提示，不能把进程存在等同于已恢复远程服务。
+当前正确包为 `1.7.9-research` / `20261210.2`，预期 UI 版本 `1.7.9-research-20261210`。完整研究配置的 arm64 release 构建、打包、依赖封装及 ad-hoc 签名验证已通过。已复制到 `/Applications/CrossDesk Research.app`；安装后二进制哈希与打包成果一致，并从实际安装的二进制核对新版 UI 字符串、原生 Caps Lock 注入路径及研究隔离身份。正式版主程序和 Info.plist 哈希不变；原始旧包保留在 `build/research-app/backups/20261210-before-capsfix.app` 用于回退。
 
-本次安装摘要见 `build/research-app/installed-summary-20261210.json`。旧包安装摘要见 `build/research-app/installed-summary.json`，打包代码见[构建说明](BUILD.md)。本页记录历史交付结果，不把本地日志或未执行的命令当作新一轮验证。
+首次 `20261210.1` 包误取了旧构建目录：单独传版本号重新配置时，Xmake 把研究开关和输出目录恢复为默认值；新代码编译到了另一目录，打包脚本却取到旧输出。这使 `.1` 的新包元数据不代表新程序已安装，其安装摘要已标记失效。发现实际界面仍显示旧版本后，按完整研究选项重新构建并交付 `.2`。打包脚本现同时核对研究身份和预期 UI 版本，已验证会拒绝旧输出；构建文档要求完整重配并核对实际输出和运行版本。
+
+`.1` 后续已解除外置磁盘阻塞并连上服务器，但界面显示辅助功能和屏幕录制尚未获授权。新旧包均使用临时签名，签名要求绑定各自代码哈希；系统设置中旧授权开关开启不代表更新后的程序已获授权。`.2` 新进程已创建，实际界面读取仍超时，系统仍有外置磁盘授权检查；尚不能宣称 `.2` 连接服务或完整远程试用已经通过。等待用户确认当前研究版的磁盘、辅助功能和屏幕录制权限后，再确认连接和 Caps Lock 往返。
+
+本次正确安装摘要见 `build/research-app/installed-summary-20261210-2.json`；`.1` 的失效记录见 `build/research-app/installed-summary-20261210.json`。旧包安装摘要见 `build/research-app/installed-summary.json`，打包代码见[构建说明](BUILD.md)。本页记录历史交付结果，不把本地日志或未执行的命令当作新一轮验证。
 
 ## 技术检查已经覆盖什么
 

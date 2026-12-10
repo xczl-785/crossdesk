@@ -46,7 +46,7 @@ MiniRTC 必须是仓库固定子模块提交；同步上游后也要先更新子
 
 替换前核对新旧包的 `CFBundleIdentifier` 均为 `cn.crossdesk.research`，并将旧包保留到工程内 `build/research-app/` 的明确备份位置。用 `ditto` 将打包成果复制到 `/Applications/CrossDesk Research.app`，复制后重新运行 `codesign --verify --deep --strict`，核对版本及主程序哈希与打包成果一致，然后用 `open '/Applications/CrossDesk Research.app'` 启动。
 
-不要删除或替换 `.research/`，也不要操作 `/Applications/CrossDesk.app`。新包启动失败时，先退出新研究进程，再从工程内备份恢复旧包。旧包仅在确认无需回退后清理。ad-hoc 重签后可能需要用户重新允许外置磁盘访问，并在系统设置中重新授予研究版屏幕录制或辅助功能权限；辅助功能开关显示开启但新包仍未获授权时，先确认条目为 `CrossDesk Research`；临时签名更新后可能保留旧签名的授权记录，需要用户关闭再开启该条目，必要时移除后重新添加当前安装包。只处理研究版条目，不全局重置权限。不得绕过 TCC 或借用正式版权限。研究版数据位于外置盘，若启动停在数据目录权限操作且没有新连接日志，先核对系统授权提示，不要直接认作服务或键盘修复失败。
+不要删除或替换 `.research/`，也不要操作 `/Applications/CrossDesk.app`。新包启动失败时，先退出新研究进程，再从工程内备份恢复旧包。旧包仅在确认无需回退后清理。ad-hoc 重签后可能需要用户重新允许外置磁盘访问，并在系统设置中重新授予研究版屏幕录制或辅助功能权限；辅助功能开关显示开启但新包仍未获授权时，先确认条目为 `CrossDesk Research`；临时签名更新后可能保留旧签名的授权记录，需要用户关闭再开启该条目，必要时移除后重新添加当前安装包。只处理研究版条目，不全局重置权限。临时签名的代码身份绑定特定构建，更新后授权不继承的原因见 [Apple TN3127](https://developer.apple.com/documentation/technotes/tn3127-inside-code-signing-requirements)。不得绕过 TCC 或借用正式版权限。研究版数据位于外置盘，若启动停在数据目录权限操作且没有新连接日志，先核对系统授权提示，不要直接认作服务或键盘修复失败。
 
 安装摘要记录源码提交、MiniRTC 提交、包版本、主程序哈希、签名和正式版前后比对结果；不记录设备身份或运行凭据。
 
